@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rindfleisch aus dem Mercosur · Aufgabe 2</title>
+<style>
+  :root{
+    --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --bg:#f5f7fa; --card:#fff;
+    --br:#1f8a5b; --br-soft:#e5f4ec; --eu:#1f4fa8; --eu-soft:#e6edfa;
+    --accent:#c2410c; --ok:#15803d; --ok-soft:#dcfce7; --bad:#b91c1c; --bad-soft:#fee2e2;
+    --hint:#fff7e6; --hint-line:#f2c36b;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:17px}
+  header.top{background:var(--ink);color:#fff;padding:14px 18px;position:sticky;top:0;z-index:10}
+  header.top .row{max-width:900px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  header.top h1{font-size:18px;margin:0;font-weight:650}
+  header.top .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+  .timer{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer}
+  nav.steps{max-width:900px;margin:0 auto;display:flex;gap:6px;padding-top:10px;overflow-x:auto}
+  nav.steps button{flex:1 0 auto;border:0;border-radius:8px;padding:7px 10px;font-size:13px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;white-space:nowrap}
+  nav.steps button.active{background:#fff;color:var(--ink);font-weight:650}
+  nav.steps button.done::after{content:" ✓"}
+  main{max-width:900px;margin:0 auto;padding:18px}
+  section.step{display:none}
+  section.step.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  h2{font-size:22px;margin:0 0 4px}
+  h3{font-size:18px;margin:0 0 8px}
+  .time{display:inline-block;font-size:13px;color:var(--muted);background:#eef1f5;border-radius:999px;padding:2px 10px;margin-bottom:10px}
+  .task{border-left:4px solid var(--accent);background:#fff4ee;padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0 14px;font-weight:550}
+  .muted{color:var(--muted)}
+  label.field{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
+  input[type=text],textarea,select{font:inherit;color:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  textarea{min-height:150px;resize:vertical}
+  select{width:auto;padding:4px 8px;margin:0 2px;font-weight:600;border-color:#9aa4b5}
+  .btn{font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--ink);color:#fff;font-weight:600}
+  .btn.sec{background:#e7ebf1;color:var(--ink)}
+  .btn.small{padding:6px 12px;font-size:14px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .navrow{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+  /* Niveau */
+  .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .level{border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit}
+  .level strong{display:block;font-size:17px;margin-bottom:4px}
+  .level.sel{border-color:var(--ink);box-shadow:0 0 0 3px rgba(29,36,51,.12)}
+  .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#eef1f5}
+  /* Material */
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .fact{background:#f3f5f8;border-radius:10px;padding:10px;text-align:center}
+  .fact b{display:block;font-size:22px}
+  .fact span{font-size:13px;color:var(--muted)}
+  details.mat{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:#fff}
+  details.mat summary{cursor:pointer;font-weight:650}
+  /* Quiz */
+  .q{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+  .q:last-child{border-bottom:0}
+  .q .opts{display:flex;gap:6px}
+  .opt{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}
+  .opt.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .q.right .opt.sel{background:var(--ok);border-color:var(--ok)}
+  .q.wrong .opt.sel{background:var(--bad);border-color:var(--bad)}
+  .fb{margin-top:10px;padding:10px 12px;border-radius:10px;display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--ok-soft)}
+  .fb.no{background:var(--bad-soft)}
+  /* Chains */
+  .side-br{--c:var(--br);--cs:var(--br-soft)}
+  .side-eu{--c:var(--eu);--cs:var(--eu-soft)}
+  .chainhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .flag{width:30px;height:20px;border-radius:4px;background:var(--c)}
+  .pool,.chain{display:flex;flex-direction:column;gap:8px}
+  .pool{margin:8px 0 14px}
+  .chip{font:inherit;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;width:100%}
+  .chip:hover{border-color:var(--c)}
+  .chain{counter-reset:k;border:2px dashed var(--c);border-radius:12px;padding:10px;background:var(--cs);min-height:60px}
+  .chain:empty::before{content:"Tippe oben die Kärtchen in der richtigen Reihenfolge an.";color:var(--muted);font-size:14px}
+  .link{display:flex;align-items:center;gap:8px}
+  .link .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .link .chip{border-color:var(--c)}
+  .link.right .chip{background:var(--ok-soft);border-color:var(--ok)}
+  .link.wrong .chip{background:var(--bad-soft);border-color:var(--bad)}
+  .arrow{text-align:center;color:var(--c);font-weight:700;line-height:1;margin:-2px 0}
+  .discard{margin-top:10px;font-size:14px}
+  .discard .chip{border-style:dashed;color:var(--muted)}
+  /* Hints */
+  .hints{margin-top:12px}
+  .hintbox{background:var(--hint);border:1px solid var(--hint-line);border-radius:10px;padding:10px 12px;margin-top:8px;display:none}
+  .hintbox.show{display:block}
+  /* Gap text */
+  .gap{line-height:2.3}
+  /* Builder */
+  .phrases{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .phr{font:inherit;font-size:14px;border:1px solid var(--line);background:#f8fafc;border-radius:8px;padding:5px 10px;cursor:pointer}
+  .counter{font-size:13px;color:var(--muted);text-align:right}
+  .check{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+  .check input{width:22px;height:22px;margin-top:2px;flex:0 0 auto}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .solution{display:none;background:#f3f5f8;border-radius:10px;padding:12px;margin-top:10px;font-size:15px}
+  .solution.show{display:block}
+  .glossary dt{font-weight:700}
+  .glossary dd{margin:0 0 8px 0}
+  .saved{font-size:13px;color:#cfe3d6}
+  @media (max-width:700px){.two{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
+
+  /* ---------- Druck / PDF ---------- */
+  #printout{display:none}
+  @media print{
+    @page{size:A4;margin:16mm}
+    body{background:#fff;font-size:11.5pt}
+    header.top,main,.noprint{display:none !important}
+    #printout{display:block}
+    #printout h1{font-size:17pt;margin:0 0 2pt}
+    #printout h2{font-size:13pt;margin:14pt 0 4pt;border-bottom:1px solid #999;padding-bottom:2pt}
+    #printout h3{font-size:11.5pt;margin:8pt 0 3pt}
+    #printout .meta{color:#444;margin-bottom:8pt}
+    #printout ol{margin:2pt 0 4pt 18pt;padding:0}
+    #printout .box{border:1px solid #bbb;border-radius:6px;padding:6pt 8pt;white-space:pre-wrap;min-height:20pt}
+    #printout .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10pt}
+    #printout .avoid{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="row">
+    <div>
+      <div class="kicker">Politik · Klasse 10 · Globalisierung · Stunde 7</div>
+      <h1>Rindfleisch aus dem Mercosur – Aufgabe 2</h1>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="saved" id="savedNote">automatisch gespeichert</span>
+      <button class="timer" id="timer" title="30-Minuten-Uhr starten oder anhalten">⏱ 30:00 starten</button>
+    </div>
+  </div>
+  <nav class="steps" id="stepnav"></nav>
+</header>
+
+<main>
+
+<!-- ========== Schritt 0: Start ========== -->
+<section class="step" data-title="Start" data-time="3">
+  <div class="card">
+    <h2>Willkommen!</h2>
+    <span class="time">⏱ ca. 3 Minuten</span>
+    <p>Diese Seite hilft dir bei <b>Aufgabe 2</b> vom Arbeitsblatt. Du arbeitest Schritt für Schritt. Alles, was du eingibst, wird <b>auf deinem iPad gespeichert</b>. Am Ende erstellst du eine <b>PDF</b> für OneNote.</p>
+    <div class="task">Erläutere mithilfe von H1 und H2, wie sich der niedrigere Zoll für Rindfleisch auf Betriebe und Beschäftigte in Brasilien und der EU auswirken kann.</div>
+    <label class="field">Dein Name
+      <input type="text" id="name" autocomplete="off" placeholder="Vorname Nachname">
+    </label>
+  </div>
+
+  <div class="card">
+    <h3>Wähle dein Niveau</h3>
+    <p class="muted" style="margin-top:0">Du kannst später jederzeit wechseln. Alle Niveaus führen zur selben Aufgabe.</p>
+    <div class="levels" id="levels">
+      <button class="level" data-level="1"><strong>🌱 Einsteigen</strong>Ich bin mir bei Zöllen und Märkten noch unsicher. Ich möchte viel Unterstützung.</button>
+      <button class="level" data-level="2"><strong>🌿 Weiterkommen</strong>Ich habe die Grundidee verstanden und möchte selbst formulieren – mit Satzbausteinen.</button>
+      <button class="level" data-level="3"><strong>🌳 Vertiefen</strong>Ich kenne mich gut aus und möchte auch Kontingent und Schutzklausel einbeziehen.</button>
+    </div>
+  </div>
+  <div class="navrow"><span></span><button class="btn" data-next>Los geht's →</button></div>
+</section>
+
+<!-- ========== Schritt 1: Wiederholung M13 ========== -->
+<section class="step" data-title="1 · Wiederholung" data-time="4">
+  <div class="card">
+    <h2>1 · Kurz wiederholen: Freihandel oder Protektionismus?</h2>
+    <span class="time">⏱ ca. 4 Minuten</span>
+    <p>Ordne jede Aussage aus M13 zu. Danach tippst du auf „Prüfen“.</p>
+    <div id="quiz"></div>
+    <div class="btnrow"><button class="btn" id="quizCheck">Prüfen</button></div>
+    <div class="fb" id="quizFb"></div>
+  </div>
+  <div class="navrow"><button class="btn sec" data-prev>← Zurück</button><button class="btn" data-next>Weiter →</button></div>
+</section>
+
+<!-- ========== Schritt 2: Wirkungsketten ========== -->
+<section class="step" data-title="2 · Wirkungsketten" data-time="10">
+  <div class="card">
+    <h2>2 · Wirkungsketten bilden</h2>
+    <span class="time">⏱ ca. 10 Minuten</span>
+    <p>Ein Zoll wirkt nicht direkt auf Arbeitsplätze. Es gibt eine <b>Kette</b> von Folgen: <i>Zoll → Preis → Absatz → Produktion → Arbeitskräfte</i>. Bringe die Kärtchen in die richtige Reihenfolge. Tippe ein Kärtchen in der Kette an, um es zurückzulegen.</p>
+    <p class="muted lvl3only" style="display:none">🌳 In jedem Stapel steckt <b>ein falsches Kärtchen</b>. Lege es in das Feld „Passt nicht“.</p>
+  </div>
+
+  <details class="mat">
+    <summary>📄 H1 und H2 noch einmal ansehen</summary>
+    <p><b>H1 Ein niedrigerer Zoll für eine bestimmte Menge.</b> Seit dem 1. Mai 2026 wird das Interims-Handelsabkommen zwischen der EU und den Mercosur-Staaten Argentinien, Brasilien, Paraguay und Uruguay vorläufig angewendet.</p>
+    <div class="facts">
+      <div class="fact"><b>7,5 %</b><span>Einfuhrzoll innerhalb des Kontingents</span></div>
+      <div class="fact"><b>16.500 t</b><span>begünstigte Menge 2026</span></div>
+      <div class="fact"><b>99.000 t</b><span>begünstigte Menge pro Jahr ab 2031</span></div>
+    </div>
+    <p>Diese begünstigte Menge heißt <b>Zollkontingent</b>. Sie gilt für die vier Staaten zusammen und wächst in Stufen. Droht der EU-Landwirtschaft ernsthafter Schaden, kann die EU die Zollvergünstigung vorübergehend aussetzen (<b>Schutzklausel</b>).</p>
+    <p><b>H2 Was die Beteiligten erreichen wollen.</b> <i>Brasilianische Regierung:</i> zusätzliche Absatzmöglichkeiten für Unternehmen, mehr Vielfalt bei Exporten, neue Chancen für Beschäftigte. <i>Deutscher Bauernverband:</i> fordert vergleichbare Produktionsstandards und wirksame Schutzklauseln, um die Position heimischer Rinderbetriebe im Wettbewerb zu sichern.</p>
+  </details>
+
+  <div class="two">
+    <div class="card side-br" id="chainBR"></div>
+    <div class="card side-eu" id="chainEU"></div>
+  </div>
+
+  <div class="card">
+    <h3>Hilfen – nur wenn du sie brauchst</h3>
+    <div class="btnrow" style="margin-top:0">
+      <button class="btn sec small" data-hint="c1">Tipp 1: Begriffe</button>
+      <button class="btn sec small" data-hint="c2">Tipp 2: Leitfrage</button>
+      <button class="btn sec small" data-hint="c3">Tipp 3: Anfang der Kette</button>
+    </div>
+    <div class="hintbox" id="c1"><dl class="glossary" style="margin:0">
+      <dt>Zoll</dt><dd>Abgabe, die beim Einführen einer Ware gezahlt wird. Sinkt der Zoll, wird die Ware im Einfuhrland billiger.</dd>
+      <dt>Absatz</dt><dd>Die Menge, die ein Betrieb verkauft.</dd>
+      <dt>Wettbewerb</dt><dd>Mehrere Anbieter versuchen, dieselben Kund*innen zu gewinnen.</dd>
+      <dt>Nachfrage nach Arbeitskräften</dt><dd>Wie viele Beschäftigte die Betriebe brauchen. Wer mehr produziert, braucht meist mehr Leute.</dd></dl></div>
+    <div class="hintbox" id="c2">Frage dich bei jedem Kärtchen: <b>„Was passiert dadurch als Nächstes?“</b> Die Kette geht immer vom Zoll über den Preis und den Verkauf bis zu den Menschen, die in den Betrieben arbeiten.</div>
+    <div class="hintbox" id="c3">Beide Ketten beginnen beim <b>Zoll</b> und enden bei den <b>Beschäftigten</b>. In Brasilien geht es um <b>mehr</b> Verkauf, in der EU um <b>mehr Konkurrenz</b>.</div>
+  </div>
+  <div class="navrow"><button class="btn sec" data-prev>← Zurück</button><button class="btn" data-next>Weiter →</button></div>
+</section>
+
+<!-- ========== Schritt 3: Erläutern ========== -->
+<section class="step" data-title="3 · Erläutern" data-time="10">
+  <div class="card">
+    <h2>3 · Deine Erläuterung schreiben</h2>
+    <span class="time">⏱ ca. 10 Minuten</span>
+    <p><b>Erläutern</b> heißt: einen Zusammenhang erklären und ihn mit <b>Informationen und Beispielen</b> verdeutlichen. Für dich bedeutet das: Verknüpfe Ursache und Folge (<i>weil, dadurch, deshalb</i>) und nenne mindestens einen Beleg aus H1 oder H2.</p>
+  </div>
+
+  <!-- Niveau 1: Lückentext -->
+  <div class="lvl1only">
+    <div class="card side-br">
+      <div class="chainhead"><span class="flag"></span><h3 style="margin:0">Brasilien</h3></div>
+      <p class="gap" id="gapBR"></p>
+    </div>
+    <div class="card side-eu">
+      <div class="chainhead"><span class="flag"></span><h3 style="margin:0">EU</h3></div>
+      <p class="gap" id="gapEU"></p>
+    </div>
+    <div class="card">
+      <div class="btnrow" style="margin-top:0"><button class="btn" id="gapCheck">Lückentext prüfen</button></div>
+      <div class="fb" id="gapFb"></div>
+      <label class="field" style="margin-top:14px">Schreibe jetzt einen eigenen Satz mit einem <b>Beleg aus H1 oder H2</b> (z. B. eine Zahl oder eine Forderung).
+        <textarea id="ownSentence" style="min-height:90px" placeholder="Laut H1 …"></textarea>
+      </label>
+    </div>
+  </div>
+
+  <!-- Niveau 2 + 3: freies Schreiben -->
+  <div class="lvl23only">
+    <div class="card">
+      <h3>Satzbausteine</h3>
+      <p class="muted" style="margin-top:0">Tippe zuerst in ein Textfeld, dann auf einen Baustein. Er wird an der Stelle eingefügt.</p>
+      <div class="phrases" id="phrases"></div>
+    </div>
+    <div class="two">
+      <div class="card side-br">
+        <div class="chainhead"><span class="flag"></span><h3 style="margin:0">Betriebe und Beschäftigte in Brasilien</h3></div>
+        <textarea id="textBR" data-writer placeholder="Der niedrigere Zoll führt dazu, dass …"></textarea>
+        <div class="counter" data-count="textBR"></div>
+      </div>
+      <div class="card side-eu">
+        <div class="chainhead"><span class="flag"></span><h3 style="margin:0">Betriebe und Beschäftigte in der EU</h3></div>
+        <textarea id="textEU" data-writer placeholder="Für Rinderbetriebe in der EU bedeutet das …"></textarea>
+        <div class="counter" data-count="textEU"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Niveau 3: Vertiefung -->
+  <div class="card lvl3only" style="display:none">
+    <h3>🌳 Vertiefung</h3>
+    <p><b>a)</b> Erläutere, wie das <b>Zollkontingent</b> und die <b>Schutzklausel</b> (H1) die Folgen auf beiden Seiten abschwächen können.</p>
+    <textarea id="deep1" data-writer style="min-height:110px"></textarea>
+    <p><b>b)</b> Nicht alle in der EU verlieren. Wer könnte vom niedrigeren Zoll profitieren? Begründe kurz.</p>
+    <textarea id="deep2" data-writer style="min-height:90px"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>Hilfen</h3>
+    <div class="btnrow" style="margin-top:0">
+      <button class="btn sec small" data-hint="w1">Tipp 1: Aufbau</button>
+      <button class="btn sec small" data-hint="w2">Tipp 2: Belege finden</button>
+      <button class="btn sec small" id="showSolution">Beispiellösung vergleichen</button>
+    </div>
+    <div class="hintbox" id="w1">Gehe für jede Seite deine Wirkungskette aus Schritt 2 durch und mache aus jedem Pfeil ein Verbindungswort: <i>Der Zoll sinkt. <b>Dadurch</b> … <b>Das führt dazu, dass</b> … <b>Deshalb</b> …</i> Nenne dabei <b>Betriebe</b> und <b>Beschäftigte</b>.</div>
+    <div class="hintbox" id="w2">Gute Belege: der Zoll von <b>7,5 %</b>, die Menge von <b>16.500 t (2026)</b> bis <b>99.000 t (ab 2031)</b>, die <b>Schutzklausel</b>, die Ziele der <b>brasilianischen Regierung</b> und die Forderungen des <b>Deutschen Bauernverbands</b>.</div>
+    <div class="solution" id="solution">
+      <p><b>Brasilien:</b> Durch das Abkommen sinkt der Zoll auf Rindfleisch für eine begünstigte Menge auf 7,5 % (H1). Dadurch können brasilianische Rinderbetriebe und Schlachthöfe ihr Fleisch in der EU günstiger anbieten und mehr verkaufen. Wenn ihr Absatz steigt, produzieren sie mehr und brauchen mehr Arbeitskräfte. Das entspricht dem Ziel der brasilianischen Regierung, die neue Absatzmöglichkeiten und Chancen für Beschäftigte erwartet (H2).</p>
+      <p><b>EU:</b> Für Rinderbetriebe in der EU bedeutet der niedrigere Zoll mehr Konkurrenz, weil günstigeres Rindfleisch auf den Markt kommt. Dadurch kann der Preisdruck steigen, und einige Betriebe verkaufen weniger oder verdienen weniger. Deshalb könnten sie weniger Personal einstellen oder Stellen abbauen. Aus diesem Grund fordert der Deutsche Bauernverband vergleichbare Standards und wirksame Schutzklauseln (H2).</p>
+      <p><b>Einschränkung:</b> Die Wirkung ist zunächst begrenzt, weil der niedrige Zoll nur für 16.500 t im Jahr 2026 gilt (H1). Erst bis 2031 steigt die Menge auf 99.000 t. Außerdem kann die EU die Vergünstigung bei ernsthaftem Schaden aussetzen.</p>
+    </div>
+    <p class="muted" id="solHint" style="font-size:14px;margin-bottom:0">Die Beispiellösung wird freigeschaltet, wenn du selbst etwas geschrieben hast.</p>
+  </div>
+  <div class="navrow"><button class="btn sec" data-prev>← Zurück</button><button class="btn" data-next>Weiter →</button></div>
+</section>
+
+<!-- ========== Schritt 4: Prüfen & Sichern ========== -->
+<section class="step" data-title="4 · Sichern" data-time="3">
+  <div class="card">
+    <h2>4 · Überprüfen und sichern</h2>
+    <span class="time">⏱ ca. 3 Minuten</span>
+    <h3>Checkliste: Habe ich wirklich erläutert?</h3>
+    <div id="checklist"></div>
+  </div>
+  <div class="card">
+    <h3>Wie sicher fühlst du dich jetzt bei Aufgabe 2?</h3>
+    <div class="q" style="border:0"><div class="opts" id="confidence">
+      <button class="opt" data-v="1">😕 unsicher</button>
+      <button class="opt" data-v="2">🙂 geht so</button>
+      <button class="opt" data-v="3">😎 sicher</button>
+    </div></div>
+    <label class="field">Was war schwierig? Was möchtest du noch fragen? (freiwillig)
+      <textarea id="question" style="min-height:70px"></textarea>
+    </label>
+  </div>
+  <div class="card">
+    <h3>📄 PDF für OneNote erstellen</h3>
+    <ol>
+      <li>Tippe auf <b>„PDF erstellen“</b>. Es öffnet sich das Druckfenster.</li>
+      <li><b>iPad:</b> Tippe oben im Druckfenster auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil) und wähle <b>„In Dateien sichern“</b>.<br>
+          <b>Laptop:</b> Wähle als Drucker <b>„Als PDF speichern“</b>.</li>
+      <li>Öffne in OneNote den Abschnitt zur Reihe und wähle <b>Einfügen → Datei → „Als Ausdruck einfügen“</b>.</li>
+    </ol>
+    <div class="btnrow">
+      <button class="btn" id="printBtn">PDF erstellen</button>
+      <button class="btn sec" id="copyBtn">Plan B: Text kopieren</button>
+    </div>
+    <p class="muted" id="copyNote" style="font-size:14px">Plan B: Falls die PDF nicht klappt, kopiert der Knopf deine Ergebnisse. Füge sie in OneNote einfach mit „Einfügen“ ein.</p>
+  </div>
+  <div class="navrow"><button class="btn sec" data-prev>← Zurück</button><button class="btn sec small noprint" id="resetBtn">Alles löschen</button></div>
+</section>
+
+</main>
+
+<div id="printout"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "politik10-st7-a2-mercosur-v1";
+  var state = load() || {name:"", level:0, step:0, quiz:{}, chains:{BR:[],EU:[]}, discard:{BR:[],EU:[]}, gaps:{}, texts:{}, checks:{}, confidence:0, hintsUsed:{}};
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+  var saveT;
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ flash("Speichern nicht möglich – bitte PDF erstellen"); return; }
+    clearTimeout(saveT); saveT = setTimeout(function(){ flash("gespeichert ✓"); }, 300);
+  }
+  window.addEventListener("pagehide", function(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} });
+  function flash(t){ var n=document.getElementById("savedNote"); n.textContent=t; setTimeout(function(){n.textContent="automatisch gespeichert";},1500); }
+  function $(s,r){ return (r||document).querySelector(s); }
+  function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+  /* ---------- Schritte ---------- */
+  var steps = $$("section.step");
+  var nav = $("#stepnav");
+  steps.forEach(function(s,i){
+    var b = el("button", "", s.getAttribute("data-title"));
+    b.addEventListener("click", function(){ go(i); });
+    nav.appendChild(b);
+  });
+  function go(i){
+    if(i===1 && !state.level){ state.level = 2; applyLevel(); }
+    state.step = Math.max(0, Math.min(steps.length-1, i));
+    steps.forEach(function(s,k){ s.classList.toggle("active", k===state.step); });
+    $$("button", nav).forEach(function(b,k){ b.classList.toggle("active", k===state.step); b.classList.toggle("done", k<state.step); });
+    window.scrollTo(0,0); save();
+  }
+  $$("[data-next]").forEach(function(b){ b.addEventListener("click", function(){ go(state.step+1); }); });
+  $$("[data-prev]").forEach(function(b){ b.addEventListener("click", function(){ go(state.step-1); }); });
+
+  /* ---------- Name & Niveau ---------- */
+  var nameI = $("#name"); nameI.value = state.name;
+  nameI.addEventListener("input", function(){ state.name = nameI.value; save(); });
+  $$(".level").forEach(function(b){
+    b.addEventListener("click", function(){ state.level = +b.getAttribute("data-level"); applyLevel(); save(); });
+  });
+  var LEVELNAMES = {1:"🌱 Einsteigen", 2:"🌿 Weiterkommen", 3:"🌳 Vertiefen"};
+  function applyLevel(){
+    $$(".level").forEach(function(b){ b.classList.toggle("sel", +b.getAttribute("data-level")===state.level); });
+    var l = state.level || 2;
+    $$(".lvl1only").forEach(function(e){ e.style.display = l===1 ? "" : "none"; });
+    $$(".lvl23only").forEach(function(e){ e.style.display = l>=2 ? "" : "none"; });
+    $$(".lvl3only").forEach(function(e){ e.style.display = l===3 ? "" : "none"; });
+    renderChains();
+    if(typeof updateCounts==="function" && document.getElementById("showSolution")) try{ updateCounts(); }catch(e){}
+  }
+
+  /* ---------- Quiz M13 ---------- */
+  var QUIZ = [
+    ["Staaten bauen Hindernisse für den grenzüberschreitenden Handel ab.", "F"],
+    ["Ein Einfuhrzoll verteuert Waren aus dem Ausland.", "P"],
+    ["Ein Abkommen senkt Einfuhrzölle oder schafft sie ab.", "F"],
+    ["Heimische Betriebe sollen vor ausländischer Konkurrenz geschützt werden.", "P"],
+    ["Verbraucher*innen bekommen mehr Auswahl und günstigere Angebote.", "F"],
+    ["Der Staat beschränkt die Menge bestimmter Importe.", "P"]
+  ];
+  var quizBox = $("#quiz");
+  QUIZ.forEach(function(q,i){
+    var row = el("div","q"); row.appendChild(el("span","",q[0]));
+    var opts = el("div","opts");
+    [["F","Freihandel"],["P","Protektionismus"]].forEach(function(o){
+      var b = el("button","opt",o[1]); b.setAttribute("data-v",o[0]);
+      if(state.quiz[i]===o[0]) b.classList.add("sel");
+      b.addEventListener("click", function(){
+        state.quiz[i]=o[0]; row.classList.remove("right","wrong");
+        $$(".opt",opts).forEach(function(x){ x.classList.toggle("sel", x===b); }); save();
+      });
+      opts.appendChild(b);
+    });
+    row.appendChild(opts); quizBox.appendChild(row);
+  });
+  $("#quizCheck").addEventListener("click", function(){
+    var right=0, rows=$$(".q", quizBox);
+    QUIZ.forEach(function(q,i){
+      var ok = state.quiz[i]===q[1]; if(ok) right++;
+      rows[i].classList.remove("right","wrong");
+      if(state.quiz[i]) rows[i].classList.add(ok?"right":"wrong");
+    });
+    state.quizScore = right; save();
+    var fb = $("#quizFb"); fb.className = "fb show " + (right===QUIZ.length ? "ok":"no");
+    fb.textContent = right===QUIZ.length
+      ? "Alles richtig! Merke: Das Mercosur-Abkommen senkt Zölle – das ist ein Mittel des Freihandels."
+      : right + " von " + QUIZ.length + " richtig. Schau dir die roten Aussagen noch einmal in M13 an und ändere deine Wahl.";
+  });
+
+  /* ---------- Wirkungsketten ---------- */
+  var CHAINS = {
+    BR: { title:"Brasilien", head:"Betriebe und Beschäftigte in Brasilien",
+      items:[
+        "Der Zoll auf Rindfleisch aus Brasilien sinkt auf 7,5 % (für die begünstigte Menge).",
+        "Brasilianische Betriebe können ihr Rindfleisch in der EU günstiger anbieten.",
+        "Händler in der EU kaufen mehr Rindfleisch aus Brasilien – der Absatz steigt.",
+        "Rinderbetriebe und Schlachthöfe in Brasilien produzieren mehr.",
+        "Die Betriebe brauchen mehr Arbeitskräfte.",
+        "Beschäftigte in Brasilien haben neue Jobchancen."
+      ],
+      distractor:"Brasilien darf ab sofort unbegrenzt viel Rindfleisch ganz ohne Zoll in die EU liefern."
+    },
+    EU: { title:"EU", head:"Betriebe und Beschäftigte in der EU",
+      items:[
+        "Rindfleisch aus dem Mercosur kommt mit niedrigerem Zoll auf den EU-Markt.",
+        "Das Angebot an günstigem Rindfleisch in der EU wächst.",
+        "Heimische Rinderbetriebe geraten unter Preis- und Wettbewerbsdruck.",
+        "Einige Betriebe verkaufen weniger oder verdienen weniger.",
+        "Sie stellen weniger Personal ein oder bauen Stellen ab.",
+        "Beschäftigte in der EU-Rinderhaltung sorgen sich um ihre Arbeitsplätze."
+      ],
+      distractor:"EU-Betriebe müssen nun selbst 7,5 % Zoll auf ihr eigenes Rindfleisch zahlen."
+    }
+  };
+  // feste, gemischte Reihenfolge (für alle gleich, damit Gespräche im Plenum leichter sind)
+  var MIX = {BR:[3,0,5,1,6,4,2], EU:[2,5,0,6,4,1,3]};  // 6 = Distraktor
+
+  function cardText(side, idx){ return idx===6 ? CHAINS[side].distractor : CHAINS[side].items[idx]; }
+
+  function renderChains(){ renderChain("BR"); renderChain("EU"); }
+  function renderChain(side){
+    var box = $("#chain"+side); box.innerHTML="";
+    var lvl = state.level || 2;
+    var head = el("div","chainhead"); head.appendChild(el("span","flag")); head.appendChild(el("h3","",CHAINS[side].head)); head.lastChild.style.margin="0";
+    box.appendChild(head);
+
+    // Niveau 1: erstes Kärtchen liegt schon
+    var chain = state.chains[side];
+    if(lvl===1 && chain[0]!==0){ chain = state.chains[side] = [0].concat(chain.filter(function(x){return x!==0 && x!==6;})); }
+    if(lvl!==3){ state.chains[side] = chain = chain.filter(function(x){return x!==6;}); state.discard[side]=[]; }
+
+    var used = chain.concat(state.discard[side]);
+    var poolIdx = MIX[side].filter(function(i){ return (lvl===3 || i!==6) && used.indexOf(i)===-1; });
+
+    box.appendChild(el("div","muted", poolIdx.length ? "Kärtchen-Stapel:" : "Alle Kärtchen sind gelegt."));
+    var pool = el("div","pool");
+    poolIdx.forEach(function(i){
+      var row = el("div",""); row.style.display="flex"; row.style.gap="6px";
+      var b = el("button","chip",cardText(side,i));
+      b.addEventListener("click", function(){ state.chains[side].push(i); clearMarks(side); renderChain(side); save(); });
+      row.appendChild(b);
+      if(lvl===3){
+        var d = el("button","btn sec small","Passt nicht"); d.style.flex="0 0 auto";
+        d.addEventListener("click", function(){ state.discard[side].push(i); renderChain(side); save(); });
+        row.appendChild(d);
+      }
+      pool.appendChild(row);
+    });
+    box.appendChild(pool);
+
+    box.appendChild(el("div","muted","Deine Kette:"));
+    var ch = el("div","chain");
+    chain.forEach(function(i,k){
+      if(k>0) ch.appendChild(el("div","arrow","↓"));
+      var link = el("div","link");
+      var m = state.marks && state.marks[side] && state.marks[side][k];
+      if(m) link.classList.add(m);
+      link.appendChild(el("span","n",String(k+1)));
+      var b = el("button","chip",cardText(side,i));
+      if(lvl===1 && k===0){ b.disabled = true; b.title="Das erste Kärtchen ist schon gelegt."; }
+      else b.addEventListener("click", function(){ state.chains[side].splice(k,1); clearMarks(side); renderChain(side); save(); });
+      link.appendChild(b); ch.appendChild(link);
+    });
+    box.appendChild(ch);
+
+    if(lvl===3){
+      var dz = el("div","discard"); dz.appendChild(el("div","muted","Passt nicht:"));
+      state.discard[side].forEach(function(i,k){
+        var b = el("button","chip",cardText(side,i));
+        b.addEventListener("click", function(){ state.discard[side].splice(k,1); renderChain(side); save(); });
+        dz.appendChild(b);
+      });
+      box.appendChild(dz);
+    }
+
+    var row = el("div","btnrow");
+    var c = el("button","btn small","Kette prüfen");
+    c.addEventListener("click", function(){ checkChain(side); });
+    row.appendChild(c); box.appendChild(row);
+    var fb = el("div","fb"); fb.id="fb"+side; box.appendChild(fb);
+  }
+  function clearMarks(side){ if(state.marks) state.marks[side]=null; }
+  function checkChain(side){
+    var chain = state.chains[side], lvl = state.level||2, fbText, ok=true;
+    state.marks = state.marks || {};
+    state.marks[side] = chain.map(function(i,k){ return i===k ? "right" : "wrong"; });
+    var rightCount = state.marks[side].filter(function(x){return x==="right";}).length;
+    if(chain.length<6){ ok=false; fbText = "Es fehlen noch Kärtchen. Lege alle 6 in die Kette."; }
+    else if(rightCount<6){ ok=false; fbText = rightCount + " von 6 Kärtchen liegen richtig (grün). Frage dich bei den roten: Was passiert direkt davor, was direkt danach?"; }
+    else fbText = "Super, die Kette stimmt! ";
+    if(lvl===3){
+      if(chain.indexOf(6)>-1){ ok=false; fbText += " Achtung: Ein Kärtchen in deiner Kette ist sachlich falsch. Prüfe es mit H1."; }
+      else if(state.discard[side].indexOf(6)>-1 && state.discard[side].length===1 && ok) fbText += " Auch das falsche Kärtchen hast du erkannt – prüfe mit H1, warum es falsch ist.";
+      else if(state.discard[side].some(function(x){return x!==6;})){ ok=false; fbText += " Du hast ein richtiges Kärtchen aussortiert."; }
+    }
+    state.chainOk = state.chainOk || {}; state.chainOk[side] = ok;
+    renderChain(side);
+    var fb = $("#fb"+side); fb.className = "fb show " + (ok?"ok":"no"); fb.textContent = fbText;
+    save();
+  }
+
+  /* ---------- Lückentext (Niveau 1) ---------- */
+  var GAPS = {
+    BR: [ "Weil der Zoll auf Rindfleisch ", ["sinkt","steigt"], ", können brasilianische Betriebe ihr Fleisch in der EU ", ["günstiger","teurer"], " anbieten. Dadurch können sie ", ["mehr","weniger"], " verkaufen. Wenn die Betriebe mehr produzieren, brauchen sie ", ["mehr","weniger"], " Arbeitskräfte. Für Beschäftigte in Brasilien bedeutet das ", ["neue Jobchancen","weniger Jobs"], "." ],
+    EU: [ "Durch den niedrigeren Zoll kommt mehr ", ["günstiges","teures"], " Rindfleisch auf den EU-Markt. Für heimische Rinderbetriebe ", ["steigt","sinkt"], " deshalb der Wettbewerbsdruck. Einige Betriebe verkaufen dadurch ", ["weniger","mehr"], ". Das kann dazu führen, dass sie ", ["Stellen abbauen","mehr Personal einstellen"], ". Die Wirkung ist aber begrenzt, weil der niedrige Zoll nur für eine ", ["begrenzte Menge","unbegrenzte Menge"], " gilt (H1)." ]
+  };
+  // Richtige Antwort ist immer die erste; Anzeige gemischt
+  function renderGaps(side){
+    var p = $("#gap"+side); p.innerHTML=""; var n=0;
+    GAPS[side].forEach(function(part){
+      if(typeof part==="string"){ p.appendChild(document.createTextNode(part)); return; }
+      var key = side+n; n++;
+      var s = document.createElement("select"); s.setAttribute("data-key",key);
+      var order = (n%2) ? [1,0] : [0,1];
+      s.appendChild(new Option("…", ""));
+      order.forEach(function(j){ s.appendChild(new Option(part[j], part[j])); });
+      s.value = state.gaps[key] || "";
+      s.addEventListener("change", function(){ state.gaps[key]=s.value; s.style.background=""; save(); });
+      p.appendChild(s);
+    });
+  }
+  renderGaps("BR"); renderGaps("EU");
+  $("#gapCheck").addEventListener("click", function(){
+    var right=0,total=0;
+    ["BR","EU"].forEach(function(side){
+      var n=0;
+      GAPS[side].forEach(function(part){
+        if(typeof part==="string") return;
+        var key=side+n; n++; total++;
+        var s = $('select[data-key="'+key+'"]');
+        var ok = s.value===part[0]; if(ok) right++;
+        s.style.background = s.value ? (ok ? "var(--ok-soft)" : "var(--bad-soft)") : "";
+      });
+    });
+    var fb=$("#gapFb"); fb.className="fb show "+(right===total?"ok":"no");
+    fb.textContent = right===total ? "Alles richtig! Jetzt fehlt nur noch dein eigener Satz mit einem Beleg." : right+" von "+total+" Lücken stimmen. Die roten Lücken kannst du noch ändern.";
+  });
+
+  /* ---------- Schreiben ---------- */
+  var PHRASES = ["Der niedrigere Zoll führt dazu, dass ", "Dadurch ", "Das hat zur Folge, dass ", "Deshalb ", "Zum Beispiel ", "Laut H1 ", "Die brasilianische Regierung erwartet (H2), dass ", "Der Deutsche Bauernverband fordert (H2), dass ", "Allerdings ist die Wirkung begrenzt, weil "];
+  var lastFocus = null;
+  var ph = $("#phrases");
+  PHRASES.forEach(function(t){
+    var b = el("button","phr",t.trim()+" …");
+    b.addEventListener("mousedown", function(e){ e.preventDefault(); });
+    b.addEventListener("click", function(){
+      var ta = lastFocus || $("#textBR");
+      var s = ta.selectionStart!=null ? ta.selectionStart : ta.value.length, e2 = ta.selectionEnd!=null ? ta.selectionEnd : s;
+      var pre = ta.value.slice(0,s), sep = (pre && !/\s$/.test(pre)) ? " " : "";
+      ta.value = pre + sep + t + ta.value.slice(e2);
+      var pos = (pre+sep+t).length; ta.focus(); ta.setSelectionRange(pos,pos);
+      ta.dispatchEvent(new Event("input"));
+    });
+    ph.appendChild(b);
+  });
+  ["textBR","textEU","deep1","deep2","ownSentence","question"].forEach(function(id){
+    var ta = document.getElementById(id);
+    ta.value = state.texts[id] || "";
+    ta.addEventListener("focus", function(){ if(ta.hasAttribute("data-writer")) lastFocus = ta; });
+    ta.addEventListener("input", function(){ state.texts[id]=ta.value; updateCounts(); save(); });
+  });
+  function words(t){ return (t||"").trim() ? t.trim().split(/\s+/).length : 0; }
+  function updateCounts(){
+    $$("[data-count]").forEach(function(c){ var n = words($("#"+c.getAttribute("data-count")).value); c.textContent = n + " Wörter" + (n<30 ? " · Ziel: mind. 30" : " ✓"); });
+    var total = words(state.texts.textBR)+words(state.texts.textEU)+words(state.texts.ownSentence)+ (state.level===1 ? 30 : 0);
+    var unlocked = state.level===1 ? (words(state.texts.ownSentence)>=6) : (words(state.texts.textBR)>=25 && words(state.texts.textEU)>=25);
+    $("#showSolution").disabled = !unlocked;
+    $("#solHint").style.display = unlocked ? "none" : "";
+  }
+  $("#showSolution").addEventListener("click", function(){ $("#solution").classList.toggle("show"); state.solutionSeen = true; save(); });
+
+  /* ---------- Hilfen ---------- */
+  $$("[data-hint]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id=b.getAttribute("data-hint"); $("#"+id).classList.toggle("show");
+      state.hintsUsed[id]=true; save();
+    });
+  });
+
+  /* ---------- Checkliste ---------- */
+  var CHECKS = [
+    "Ich habe die Folgen für Brasilien UND für die EU erläutert.",
+    "Ich habe jeweils Betriebe UND Beschäftigte genannt.",
+    "Ich habe Ursache und Folge verknüpft (weil, dadurch, deshalb, das führt dazu, dass …).",
+    "Ich habe mindestens einen Beleg aus H1 oder H2 genannt (z. B. 7,5 %, 16.500 t, Schutzklausel).",
+    "Ich habe Fachbegriffe verwendet (Zoll, Absatz, Wettbewerb, Arbeitskräfte)."
+  ];
+  var cl = $("#checklist");
+  CHECKS.forEach(function(t,i){
+    var lab = el("label","check"); var cb = document.createElement("input"); cb.type="checkbox"; cb.checked=!!state.checks[i];
+    cb.addEventListener("change", function(){ state.checks[i]=cb.checked; save(); });
+    lab.appendChild(cb); lab.appendChild(el("span","",t)); cl.appendChild(lab);
+  });
+  $$("#confidence .opt").forEach(function(b){
+    if(+b.getAttribute("data-v")===state.confidence) b.classList.add("sel");
+    b.addEventListener("click", function(){ state.confidence=+b.getAttribute("data-v"); $$("#confidence .opt").forEach(function(x){x.classList.toggle("sel",x===b);}); save(); });
+  });
+
+  /* ---------- Ergebnis zusammenstellen ---------- */
+  function today(){ var d=new Date(); return d.toLocaleDateString("de-DE"); }
+  function gapSentence(side){
+    var n=0, out="";
+    GAPS[side].forEach(function(part){ if(typeof part==="string") out+=part; else { out += "[" + (state.gaps[side+n]||"…") + "]"; n++; } });
+    return out;
+  }
+  function chainLines(side){ return state.chains[side].map(function(i){ return cardText(side,i); }); }
+  var CONF = {1:"unsicher",2:"geht so",3:"sicher"};
+
+  function buildPrint(){
+    var P = $("#printout"); P.innerHTML="";
+    var lvl = state.level||2;
+    P.appendChild(el("h1","","Rindfleisch aus dem Mercosur – Aufgabe 2"));
+    P.appendChild(el("div","meta","Name: " + (state.name||"________________") + "   ·   Datum: " + today() + "   ·   Niveau: " + LEVELNAMES[lvl] + "   ·   Politik Kl. 10, Stunde 7"));
+    var t = el("div","box"); t.textContent="Aufgabe: Erläutere mithilfe von H1 und H2, wie sich der niedrigere Zoll für Rindfleisch auf Betriebe und Beschäftigte in Brasilien und der EU auswirken kann."; P.appendChild(t);
+
+    P.appendChild(el("h2","","1 · Wiederholung M13"));
+    P.appendChild(el("p","", state.quizScore!=null ? ("Ergebnis im Zuordnungsquiz: " + state.quizScore + " von " + QUIZ.length + " richtig.") : "Quiz nicht geprüft."));
+
+    P.appendChild(el("h2","","2 · Wirkungsketten"));
+    var g = el("div","pgrid");
+    ["BR","EU"].forEach(function(side){
+      var c = el("div","avoid"); c.appendChild(el("h3","",CHAINS[side].head + (state.chainOk&&state.chainOk[side] ? " ✓" : "")));
+      var ol = el("ol",""); chainLines(side).forEach(function(l){ ol.appendChild(el("li","",l)); });
+      if(!ol.children.length) ol.appendChild(el("li","","(noch keine Kette gelegt)"));
+      c.appendChild(ol); g.appendChild(c);
+    });
+    P.appendChild(g);
+
+    P.appendChild(el("h2","","3 · Meine Erläuterung"));
+    if(lvl===1){
+      ["BR","EU"].forEach(function(side){ var c=el("div","avoid"); c.appendChild(el("h3","",CHAINS[side].head)); c.appendChild(el("div","box",gapSentence(side))); P.appendChild(c); });
+      var c2=el("div","avoid"); c2.appendChild(el("h3","","Mein Satz mit Beleg")); c2.appendChild(el("div","box",state.texts.ownSentence||"")); P.appendChild(c2);
+    } else {
+      ["BR","EU"].forEach(function(side){ var c=el("div","avoid"); c.appendChild(el("h3","",CHAINS[side].head)); c.appendChild(el("div","box",state.texts["text"+side]||"")); P.appendChild(c); });
+      if(lvl===3){
+        var d1=el("div","avoid"); d1.appendChild(el("h3","","Vertiefung a) Kontingent und Schutzklausel")); d1.appendChild(el("div","box",state.texts.deep1||"")); P.appendChild(d1);
+        var d2=el("div","avoid"); d2.appendChild(el("h3","","Vertiefung b) Wer in der EU profitieren könnte")); d2.appendChild(el("div","box",state.texts.deep2||"")); P.appendChild(d2);
+      }
+    }
+
+    P.appendChild(el("h2","","4 · Selbstcheck"));
+    var ul = el("ul",""); ul.style.listStyle="none"; ul.style.paddingLeft="0";
+    CHECKS.forEach(function(t,i){ ul.appendChild(el("li","", (state.checks[i]?"☑ ":"☐ ")+t)); });
+    P.appendChild(ul);
+    P.appendChild(el("p","","So sicher fühle ich mich: " + (CONF[state.confidence]||"–") + (state.solutionSeen ? "   ·   Beispiellösung verglichen" : "")));
+    if(state.texts.question){ P.appendChild(el("h3","","Meine Frage / Schwierigkeit")); P.appendChild(el("div","box",state.texts.question)); }
+  }
+  window.addEventListener("beforeprint", buildPrint);
+  $("#printBtn").addEventListener("click", function(){
+    if(!state.name){ $("#copyNote").textContent = "Tipp: Trage auf der Startseite noch deinen Namen ein."; }
+    buildPrint(); window.print();
+  });
+
+  function plainText(){
+    var lvl=state.level||2, L=[];
+    L.push("Rindfleisch aus dem Mercosur – Aufgabe 2");
+    L.push("Name: "+(state.name||"")+" | Datum: "+today()+" | Niveau: "+LEVELNAMES[lvl]);
+    L.push("");
+    L.push("Wiederholung M13: "+(state.quizScore!=null? state.quizScore+" von "+QUIZ.length+" richtig":"nicht geprüft"));
+    ["BR","EU"].forEach(function(side){ L.push(""); L.push("Wirkungskette "+CHAINS[side].title+":"); chainLines(side).forEach(function(l,k){ L.push((k+1)+". "+l); }); });
+    L.push(""); L.push("Meine Erläuterung:");
+    if(lvl===1){ L.push("Brasilien: "+gapSentence("BR")); L.push("EU: "+gapSentence("EU")); L.push("Mein Satz mit Beleg: "+(state.texts.ownSentence||"")); }
+    else { L.push("Brasilien: "+(state.texts.textBR||"")); L.push("EU: "+(state.texts.textEU||"")); if(lvl===3){ L.push("Vertiefung a): "+(state.texts.deep1||"")); L.push("Vertiefung b): "+(state.texts.deep2||"")); } }
+    L.push(""); L.push("Selbstcheck:"); CHECKS.forEach(function(t,i){ L.push((state.checks[i]?"[x] ":"[ ] ")+t); });
+    L.push("So sicher fühle ich mich: "+(CONF[state.confidence]||"–"));
+    if(state.texts.question) L.push("Meine Frage: "+state.texts.question);
+    return L.join("\n");
+  }
+  $("#copyBtn").addEventListener("click", function(){
+    var txt = plainText(), note=$("#copyNote");
+    function fallback(){
+      var ta=document.createElement("textarea"); ta.value=txt; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,txt.length);
+      var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta);
+      note.textContent = ok ? "Kopiert ✓ – jetzt in OneNote einfügen." : "Kopieren hat nicht geklappt. Bitte die PDF-Variante nutzen.";
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ note.textContent="Kopiert ✓ – jetzt in OneNote einfügen."; }, fallback);
+    } else fallback();
+  });
+
+  $("#resetBtn").addEventListener("click", function(){
+    if(window.confirm("Wirklich alle Eingaben auf diesem Gerät löschen?")){ localStorage.removeItem(KEY); location.reload(); }
+  });
+
+  /* ---------- 30-Minuten-Uhr ---------- */
+  var tBtn=$("#timer"), tInt=null;
+  function fmt(s){ var m=Math.floor(Math.abs(s)/60), r=Math.abs(s)%60; return (s<0?"+":"")+m+":"+(r<10?"0":"")+r; }
+  function tick(){
+    var left = 1800 - Math.round((Date.now()-state.timerStart)/1000);
+    tBtn.textContent = left>=0 ? "⏱ "+fmt(left) : "⏱ Zeit um";
+  }
+  if(state.timerStart){ tInt=setInterval(tick,1000); tick(); }
+  tBtn.addEventListener("click", function(){
+    if(tInt){ clearInterval(tInt); tInt=null; state.timerStart=null; tBtn.textContent="⏱ 30:00 starten"; }
+    else { state.timerStart=Date.now(); tInt=setInterval(tick,1000); tick(); }
+    save();
+  });
+
+  applyLevel(); updateCounts(); go(state.step||0);
+})();
+</script>
+</body>
+</html>
